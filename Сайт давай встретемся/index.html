@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Давай встретимся</title>
+<style>
+  :root{--bg:#0f1220;--card:#181c2f;--card2:#1f2440;--line:#2c3355;--text:#e8ebff;
+        --muted:#9aa3c7;--accent:#6c7bff;--accent2:#39d0a3;--warn:#ffb347;--danger:#ff5c7a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  header{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;
+         border-bottom:1px solid var(--line);background:#12162a;position:sticky;top:0;z-index:20}
+  h1{font-size:17px;margin:0}h1 span{color:var(--accent)}
+  .wrap{max-width:1000px;margin:0 auto;padding:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .grow{flex:1}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--card2);color:var(--text);
+         padding:9px 14px;border-radius:10px;font-size:14px}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:linear-gradient(135deg,var(--accent),#8a6cff);border-color:transparent;font-weight:600}
+  button.ok{background:linear-gradient(135deg,var(--accent2),#2aa87f);border-color:transparent;color:#04241a;font-weight:600}
+  button.danger{background:#3a1c2a;border-color:#6b2740;color:#ffb9c8}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
+         background:#12162a;color:var(--text);font-size:14px;font-family:inherit}
+  label{font-size:13px;color:var(--muted);display:block;margin:10px 0 5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 6px;font-size:16px}
+  .muted{color:var(--muted);font-size:13px}
+  .grid{display:grid;gap:12px}
+  @media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;border:1px solid var(--line);background:#12162a}
+  .pill.wait{color:var(--warn);border-color:#5c4a1e;background:#2a2313}
+  .pill.ok{color:var(--accent2);border-color:#1e5c48;background:#12261f}
+  .pill.no{color:var(--danger);border-color:#5c1e2e;background:#2a131a}
+  .pill.cancel{color:#c9a3ff;border-color:#3f2a5c;background:#1e1530}
+  .plan{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card2);margin-bottom:10px}
+  .plan .title{font-weight:700;font-size:16px}
+  .meta{font-size:13px;color:var(--muted);margin:6px 0 10px;line-height:1.6}
+  .chip{font-size:12px;padding:2px 8px;border-radius:999px;background:#12162a;border:1px solid var(--line);color:var(--muted)}
+  .chat{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow:auto;padding:10px;
+        background:#12162a;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+  .msg{max-width:78%;padding:8px 12px;border-radius:12px;font-size:14px;line-height:1.4}
+  .msg.me{align-self:flex-end;background:#2c3566;border:1px solid #444a86}
+  .msg.other{align-self:flex-start;background:#1b2140;border:1px solid #2c3355}
+  .msg .who{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+  .banner{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:10px;border:1px solid}
+  .banner.info{background:#13203a;border-color:#24406b;color:#a9c8ff}
+  .banner.err{background:#2a131a;border-color:#5c1e2e;color:#ffb9c8}
+  .banner.ok{background:#12261f;border-color:#1e5c48;color:#9ef0cf}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);
+       cursor:pointer;font-size:14px}
+  .tab.active{border-color:var(--accent);background:#1c2148}
+  .sep{height:1px;background:var(--line);margin:14px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Давай <span>встретимся</span></h1>
+  <div class="row">
+    <select id="userSwitch" style="width:auto"></select>
+    <button class="ghost" id="btnRefresh">Обновить</button>
+    <button class="ghost" id="btnReset">Сброс</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="banners"></div>
+
+  <div id="authScreen" class="card" style="max-width:520px;margin:30px auto">
+    <h2>Вход</h2>
+    <p class="muted">Создай профиль 18+.</p>
+    <label>Имя</label>
+    <input id="loginName" placeholder="ФИО">
+    <label>Дата рождения (18+)</label>
+    <input id="loginBirth" type="date">
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnLogin">Войти / создать</button>
+    </div>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="feed">Лента планов</div>
+      <div class="tab" data-tab="my">Мои планы</div>
+      <div class="tab" data-tab="incoming">Отклики на мои планы</div>
+      <div class="tab" data-tab="myresp">Мои отклики</div>
+      <div class="tab" data-tab="chats">Чаты встреч</div>
+    </div>
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+const KEY='meet_case4_v2';
+let DB=JSON.parse(localStorage.getItem(KEY)||'null')||{users:[],plans:[],responses:[],messages:[],blocks:[]};
+function save(){localStorage.setItem(KEY,JSON.stringify(DB));}
+let CURRENT=localStorage.getItem('meet_cur_v2')||null;
+function setCur(id){CURRENT=id;id?localStorage.setItem('meet_cur_v2',id):localStorage.removeItem('meet_cur_v2');}
+
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now();
+const fmt=v=>{if(!v)return'—';const d=new Date(v);return isNaN(d)?v:d.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});};
+const getUser=id=>DB.users.find(u=>u.id===id);
+const getPlan=id=>DB.plans.find(p=>p.id===id);
+const getResp=id=>DB.responses.find(r=>r.id===id);
+
+function isBlocked(a,b){return DB.blocks.some(x=>(x.a===a&&x.b===b)||(x.a===b&&x.b===a));}
+function statusLabel(s){return{pending:'Ожидает решения',confirmed:'Подтверждена',rejected:'Отклонена',canceled:'Отменена'}[s]||s;}
+function statusClass(s){return{pending:'wait',confirmed:'ok',rejected:'no',canceled:'cancel'}[s]||'';}
+
+function canReadChat(p,r,me){return r.status==='confirmed'&&(p.authorId===me||r.userId===me);}
+function canSend(p,r,me){
+  if(r.status!=='confirmed'||r.canceled)return false;
+  if(p.authorId!==me&&r.userId!==me)return false;
+  const other=p.authorId===me?r.userId:p.authorId;
+  return !isBlocked(me,other);
+}
+
+function toast(msg,type='info'){
+  const el=document.getElementById('banners');
+  const d=document.createElement('div');
+  d.className='banner '+(type==='err'?'err':type==='ok'?'ok':'info');
+  d.textContent=msg;el.appendChild(d);setTimeout(()=>d.remove(),4000);
+}
+function reload(){DB=JSON.parse(localStorage.getItem(KEY)||'null')||DB;render();}
+
+/* ===== ВХОД ===== */
+document.getElementById('btnLogin').onclick=()=>{
+  const name=document.getElementById('loginName').value.trim();
+  const birth=document.getElementById('loginBirth').value;
+  if(!name){toast('Введите имя','err');return;}
+  if(!birth){toast('Введите дату рождения','err');return;}
+  const age=(now()-new Date(birth).getTime())/(365.25*24*3600*1000);
+  if(age<18){toast('Только 18+','err');return;}
+  let u=DB.users.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(!u){u={id:uid(),name,birth};DB.users.push(u);save();}
+  setCur(u.id);render();
+};
+document.getElementById('btnRefresh').onclick=reload;
+document.getElementById('btnReset').onclick=()=>{
+  if(!confirm('Сбросить всё?'))return;
+  DB={users:[],plans:[],responses:[],messages:[],blocks:[]};save();setCur(null);render();
+};
+
+/* ===== ПЕРЕКЛЮЧАТЕЛЬ АККАУНТОВ ===== */
+function renderUserSwitch(){
+  const sel=document.getElementById('userSwitch');
+  sel.innerHTML=DB.users.map(u=>`<option value="${u.id}" ${u.id===CURRENT?'selected':''}>${esc(u.name)}</option>`).join('')
+    +'<option value="">+ Новый профиль</option>';
+  sel.onchange=()=>{
+    if(sel.value===''){setCur(null);render();}
+    else{setCur(sel.value);render();}
+  };
+}
+
+/* ===== РЕНДЕР ===== */
+let activeTab='feed';
+document.querySelectorAll('#tabs .tab').forEach(t=>t.onclick=()=>{activeTab=t.dataset.tab;render();});
+
+function render(){
+  const me=getUser(CURRENT);
+  document.getElementById('authScreen').style.display=me?'none':'block';
+  document.getElementById('app').style.display=me?'block':'none';
+  renderUserSwitch();
+  if(!me)return;
+  document.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===activeTab));
+  const c=document.getElementById('content');
+  if(activeTab==='feed')c.innerHTML=renderFeed(me);
+  if(activeTab==='my')c.innerHTML=renderMy(me);
+  if(activeTab==='incoming')c.innerHTML=renderIncoming(me);
+  if(activeTab==='myresp')c.innerHTML=renderMyResp(me);
+  if(activeTab==='chats')c.innerHTML=renderChats(me);
+  bind(me);
+}
+
+/* ===== ЛЕНТА ===== */
+function renderFeed(me){
+  const fDate=document.getElementById('fDate')?.value||'';
+  const fCat=document.getElementById('fCat')?.value||'';
+  const cats=[...new Set(DB.plans.map(p=>p.category))];
+  let list=DB.plans.filter(p=>p.authorId!==me.id);
+  if(fDate)list=list.filter(p=>(p.date||'')===fDate);
+  if(fCat)list=list.filter(p=>p.category===fCat);
+  return `
+  <div class="card">
+    <h2>Лента планов</h2>
+    <p class="muted">Чужие планы. Чат откроется только после подтверждения встречи.</p>
+    <div class="grid two" style="margin-top:10px">
+      <div><label>Фильтр по дате</label><input id="fDate" type="date" value="${esc(fDate)}"></div>
+      <div><label>Категория</label>
+        <select id="fCat"><option value="">Все</option>
+          ${cats.map(c=>`<option ${c===fCat?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:8px">Всего планов в базе: ${DB.plans.length}. Ваших планов: ${DB.plans.filter(p=>p.authorId===me.id).length}.</p>
+  </div>
+  ${list.length?list.map(p=>planCard(p,me,false)).join(''):'<div class="card muted">Планов не найдено. Создайте план во вкладке «Мои планы» (другим аккаунтом).</div>'}`;
+}
+
+function planCard(p,me,own){
+  const author=getUser(p.authorId);
+  const blocked=isBlocked(me.id,p.authorId);
+  return `<div class="plan">
+    <div class="row" style="justify-content:space-between">
+      <div class="title">${esc(p.title)}</div><span class="chip">${esc(p.category)}</span>
+    </div>
+    <div class="meta">
+      Автор: <b>${esc(author?.name||'—')}</b><br>
+      Место: ${esc(p.place)}<br>
+      Когда: ${esc(p.date)} в ${esc(p.time)}${p.description?'<br>Описание: '+esc(p.description):''}
+    </div>
+    ${own?'':`<div class="row">
+      <button class="primary" data-act="open" data-plan="${p.id}" ${blocked?'disabled':''}>Откликнуться</button>
+      ${blocked?'<span class="pill no">Блокировка</span>':''}
+    </div>`}
+  </div>`;
+}
+
+/* ===== МОИ ПЛАНЫ ===== */
+function renderMy(me){
+  const my=DB.plans.filter(p=>p.authorId===me.id);
+  return `
+  <div class="card">
+    <h2>Создать план</h2>
+    <div class="grid two">
+      <div><label>Занятие</label><input id="pTitle" placeholder="Мероприятие"></div>
+      <div><label>Категория</label>
+        <select id="pCategory"><option>Кофе</option><option>Прогулка</option><option>Спорт</option><option>Кино</option><option>Другое</option></select>
+      </div>
+      <div><label>Место</label><input id="pPlace" placeholder="Место встречи"></div>
+      <div><label>Дата</label><input id="pDate" type="date"></div>
+      <div><label>Время</label><input id="pTime" type="time" value="15:00"></div>
+      <div><label>Описание</label><input id="pDesc" placeholder="Коротко"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="btnCreate">Опубликовать план</button></div>
+  </div>
+  ${my.length?my.map(p=>planCard(p,me,true)).join(''):'<div class="card muted">У вас пока нет планов.</div>'}`;
+}
+
+/* ===== ВХОДЯЩИЕ ===== */
+function renderIncoming(me){
+  const rows=[];
+  DB.plans.filter(p=>p.authorId===me.id).forEach(p=>{
+    DB.responses.filter(r=>r.planId===p.id).forEach(r=>rows.push({p,r,u:getUser(r.userId)}));
+  });
+  if(!rows.length)return '<div class="card muted">Откликов на ваши планы пока нет.</div>';
+  return rows.map(({p,r,u})=>{
+    const blocked=isBlocked(me.id,r.userId);
+    const alts=r.alternatives||[];
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><b>${esc(u?.name||'—')}</b> → «${esc(p.title)}»</div>
+        <span class="pill ${statusClass(r.status)}">${statusLabel(r.status)}</span>
+      </div>
+      <div class="meta">
+        Исходное время: ${esc(p.date)} в ${esc(p.time)}<br>
+        Альтернативы: ${alts.length?alts.map(a=>esc(fmt(a))).join(', '):'нет'}
+        ${r.chosenAlternative?'<br>Выбрано: '+esc(fmt(r.chosenAlternative)):''}
+      </div>
+      <div class="row">
+        ${r.status==='pending'?`
+          <button class="ok" data-act="accept-orig" data-resp="${r.id}" ${blocked?'disabled':''}>Принять исходное</button>
+          ${alts.map((a,i)=>`<button data-act="choose-alt" data-resp="${r.id}" data-idx="${i}" ${blocked?'disabled':''}>Выбрать ${esc(fmt(a))}</button>`).join('')}
+          <button class="danger" data-act="reject" data-resp="${r.id}">Отклонить</button>`:''}
+        ${r.status==='confirmed'?`<button class="danger" data-act="cancel" data-resp="${r.id}">Отменить встречу</button>`:''}
+        ${blocked?'<span class="pill no">Блокировка</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== МОИ ОТКЛИКИ ===== */
+function renderMyResp(me){
+  const rows=DB.responses.filter(r=>r.userId===me.id);
+  if(!rows.length)return '<div class="card muted">Вы ещё не откликались.</div>';
+  return rows.map(r=>{
+    const p=getPlan(r.planId),author=getUser(p?.authorId);
+    const blocked=isBlocked(me.id,p?.authorId);
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>«${esc(p?.title||'—')}» · автор <b>${esc(author?.name||'—')}</b></div>
+        <span class="pill ${statusClass(r.status)}">${statusLabel(r.status)}</span>
+      </div>
+      <div class="meta">
+        Исходное: ${esc(p?.date)} в ${esc(p?.time)}<br>
+        Мои альтернативы: ${(r.alternatives||[]).length?r.alternatives.map(a=>esc(fmt(a))).join(', '):'нет'}
+        ${r.chosenAlternative?'<br>Автор выбрал: '+esc(fmt(r.chosenAlternative)):''}
+      </div>
+      <div class="row">
+        ${r.status==='pending'&&r.chosenAlternative?`<button class="ok" data-act="confirm-alt" data-resp="${r.id}" ${blocked?'disabled':''}>Подтвердить ${esc(fmt(r.chosenAlternative))}</button>`:''}
+        ${r.status==='confirmed'?`<button class="danger" data-act="cancel" data-resp="${r.id}">Отменить встречу</button>`:''}
+        ${blocked?'<span class="pill no">Блокировка</span>':''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== ЧАТЫ ===== */
+function renderChats(me){
+  const rows=DB.responses.filter(r=>r.status==='confirmed'||r.status==='canceled')
+    .filter(r=>{const p=getPlan(r.planId);return p&&(p.authorId===me.id||r.userId===me.id);});
+  if(!rows.length)return '<div class="card muted">Подтверждённых встреч нет. Чат откроется после подтверждения времени.</div>';
+  return rows.map(r=>{
+    const p=getPlan(r.planId);
+    const otherId=p.authorId===me.id?r.userId:p.authorId;
+    const other=getUser(otherId);
+    const blocked=isBlocked(me.id,otherId);
+    const canRead=canReadChat(p,r,me.id);
+    const canWrite=canSend(p,r,me.id);
+    const msgs=DB.messages.filter(m=>m.responseId===r.id).sort((a,b)=>a.createdAt-b.createdAt);
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><b>${esc(p.title)}</b> · с ${esc(other?.name||'—')}</div>
+        <span class="pill ${statusClass(r.status)}">${statusLabel(r.status)}</span>
+      </div>
+      <div class="meta">Время: ${esc(fmt(r.confirmedTime))} · Место: ${esc(p.place)}</div>
+      ${canRead?`
+        <div class="chat" id="chat-${r.id}">
+          ${msgs.length?msgs.map(m=>`<div class="msg ${m.userId===me.id?'me':'other'}">
+            <span class="who">${esc(getUser(m.userId)?.name||'—')} · ${new Date(m.createdAt).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</span>
+            ${esc(m.text)}</div>`).join(''):'<div class="muted">Сообщений нет.</div>'}
+        </div>
+        ${blocked?'<div class="banner err">Блокировка: писать нельзя.</div>':''}
+        ${r.status==='canceled'?'<div class="banner info">Встреча отменена. Отправка недоступна.</div>':''}
+        <div class="row">
+          <input id="msg-${r.id}" class="grow" placeholder="Сообщение..." ${canWrite?'':'disabled'}>
+          <button class="primary" data-act="send" data-resp="${r.id}" ${canWrite?'':'disabled'}>Отправить</button>
+        </div>`:''}
+      <div class="row" style="margin-top:12px">
+        ${r.status==='confirmed'?`<button class="danger" data-act="cancel" data-resp="${r.id}">Отменить встречу</button>`:''}
+        <button class="danger" data-act="block" data-user="${otherId}" ${blocked?'disabled':''}>${blocked?'Заблокирован':'Заблокировать'}</button>
+        ${blocked?`<button data-act="unblock" data-user="${otherId}">Разблокировать</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== ДЕЙСТВИЯ ===== */
+function bind(me){
+  const btn=document.getElementById('btnCreate');
+  if(btn)btn.onclick=()=>{
+    const title=document.getElementById('pTitle').value.trim();
+    const category=document.getElementById('pCategory').value;
+    const place=document.getElementById('pPlace').value.trim();
+    const date=document.getElementById('pDate').value;
+    const time=document.getElementById('pTime').value;
+    const description=document.getElementById('pDesc').value.trim();
+    if(!title||!place||!date||!time){toast('Заполните все поля','err');return;}
+    DB.plans.push({id:uid(),authorId:me.id,title,category,place,date,time,description,createdAt:now()});
+    save();toast('План опубликован','ok');activeTab='my';render();
+  };
+  document.getElementById('content').querySelectorAll('[data-act]').forEach(b=>{
+    b.onclick=()=>{
+      const a=b.dataset.act;
+      if(a==='open')openModal(b.dataset.plan,me);
+      if(a==='accept-orig')acceptOrig(b.dataset.resp,me);
+      if(a==='choose-alt')chooseAlt(b.dataset.resp,+b.dataset.idx,me);
+      if(a==='reject')rejectResp(b.dataset.resp,me);
+      if(a==='confirm-alt')confirmAlt(b.dataset.resp,me);
+      if(a==='cancel')cancelM(b.dataset.resp,me);
+      if(a==='send')sendMsg(b.dataset.resp,me);
+      if(a==='block')blockU(b.dataset.user,me);
+      if(a==='unblock')unblockU(b.dataset.user,me);
+    };
+  });
+}
+
+function openModal(planId,me){
+  const p=getPlan(planId);
+  if(!p)return;
+  if(p.authorId===me.id){toast('Нельзя откликнуться на свой план','err');return;}
+  if(isBlocked(me.id,p.authorId)){toast('Пользователь заблокирован','err');return;}
+  const w=document.createElement('div');
+  w.innerHTML=`<div class="card" style="position:fixed;inset:0;z-index:50;margin:auto;max-width:520px;height:fit-content;box-shadow:0 20px 60px #000a">
+    <h2>Отклик на «${esc(p.title)}»</h2>
+    <p class="muted">Исходное время: ${esc(p.date)} в ${esc(p.time)}. Можно предложить до 2 альтернатив.</p>
+    <label>Альтернатива 1</label><input id="alt1" type="datetime-local">
+    <label>Альтернатива 2</label><input id="alt2" type="datetime-local">
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="sendR">Отправить</button>
+      <button class="ghost" id="closeM">Отмена</button>
+    </div></div>`;
+  document.body.appendChild(w);
+  w.querySelector('#closeM').onclick=()=>w.remove();
+  w.querySelector('#sendR').onclick=()=>{
+    const a1=w.querySelector('#alt1').value,a2=w.querySelector('#alt2').value;
+    const alts=[a1,a2].filter(Boolean).map(v=>new Date(v).toISOString());
+    DB.responses.push({id:uid(),planId:p.id,userId:me.id,alternatives:alts,chosenAlternative:null,status:'pending',confirmedTime:null,canceled:false,createdAt:now()});
+    save();w.remove();toast('Отклик отправлен','ok');activeTab='myresp';render();
+  };
+}
+
+function acceptOrig(id,me){
+  const r=getResp(id),p=getPlan(r?.planId);
+  if(!r||!p)return;
+  if(p.authorId!==me.id){toast('Только автор плана','err');return;}
+  if(r.status!=='pending'){toast('Уже обработан','err');return;}
+  r.status='confirmed';
+  r.confirmedTime=new Date(p.date+'T'+p.time).toISOString();
+  r.chosenAlternative=r.confirmedTime;
+  save();toast('Встреча подтверждена','ok');render();
+}
+function chooseAlt(id,idx,me){
+  const r=getResp(id),p=getPlan(r?.planId);
+  if(!r||!p)return;
+  if(p.authorId!==me.id){toast('Только автор плана','err');return;}
+  if(r.status!=='pending'){toast('Уже обработан','err');return;}
+  const alt=r.alternatives[idx];if(!alt)return;
+  r.chosenAlternative=alt;save();toast('Альтернатива выбрана, ждём подтверждения участника','info');render();
+}
+function rejectResp(id,me){
+  const r=getResp(id),p=getPlan(r?.planId);
+  if(!r||!p)return;
+  if(p.authorId!==me.id){toast('Только автор плана','err');return;}
+  r.status='rejected';save();toast('Отклонено','info');render();
+}
+function confirmAlt(id,me){
+  const r=getResp(id),p=getPlan(r?.planId);
+  if(!r||!p)return;
+  if(r.userId!==me.id){toast('Только отправитель отклика','err');return;}
+  if(!r.chosenAlternative){toast('Автор ещё не выбрал время','err');return;}
+  r.status='confirmed';r.confirmedTime=r.chosenAlternative;
+  save();toast('Встреча подтверждена, чат открыт','ok');activeTab='chats';render();
+}
+function cancelM(id,me){
+  const r=getResp(id),p=getPlan(r?.planId);
+  if(!r||!p)return;
+  if(p.authorId!==me.id&&r.userId!==me.id){toast('Только участник встречи','err');return;}
+  if(r.status!=='confirmed'){toast('Отменить можно только подтверждённую','err');return;}
+  r.status='canceled';r.canceled=true;save();toast('Встреча отменена','info');render();
+}
+function sendMsg(id,me){
+  const r=getResp(id),p=getPlan(r?.planId);
+  if(!r||!p)return;
+  const inp=document.getElementById('msg-'+id);
+  const text=inp?.value.trim();if(!text)return;
+  if(!canSend(p,r,me.id)){toast('Отправка недоступна','err');return;}
+  DB.messages.push({id:uid(),responseId:r.id,userId:me.id,text,createdAt:now()});
+  save();render();
+}
+function blockU(uid_,me){
+  if(!uid_)return;
+  if(isBlocked(me.id,uid_)){toast('Уже заблокирован','info');return;}
+  DB.blocks.push({a:me.id,b:uid_,createdAt:now()});save();
+  toast('Заблокировано','ok');render();
+}
+function unblockU(uid_,me){
+  DB.blocks=DB.blocks.filter(x=>!((x.a===me.id&&x.b===uid_)||(x.a===uid_&&x.b===me.id)));
+  save();toast('Разблокировано','info');render();
+}
+
+window.addEventListener('storage',reload);
+render();
+</script>
+</body>
+</html>
